@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "static", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5178"], "port": 5178 }
+    { "name": "static", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5191"], "port": 5191 }
   ]
 }

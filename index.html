@@ -242,6 +242,21 @@ textarea.essay:focus{border-color:var(--ink);outline:none}
 .exam{background:var(--ink);color:var(--paper);border-radius:10px;padding:30px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;position:relative;overflow:hidden}
 .exam h3{font-size:32px}
 .exam p{color:#cbbf9f;margin:6px 0 0}
+.lpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:16px}
+.lpick .qh{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin-top:4px}
+.lpick label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid #3a3a3a;border-left:4px solid var(--lc);border-radius:6px;padding:9px 10px;cursor:pointer;color:var(--paper);font-size:14px;line-height:1.35}
+.lpick label:has(input:checked){border-color:var(--brass);border-left-color:var(--lc);background:#1d1b16}
+.lpick input{accent-color:var(--brass);width:18px;height:18px;margin:1px 0 0;flex:none}
+.lpick b{display:block;font-size:11px;letter-spacing:.06em;color:#cbbf9f}
+.lpick i{font-style:normal;color:#cbbf9f;font-size:12px}
+.exam .pool{display:block;color:#cbbf9f;font-size:14px;margin-top:10px}
+.myex{list-style:none;padding:0;margin:0}
+.myex li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.myex li:last-child{border-bottom:0}
+.myex .exsc{font:700 20px var(--serif,inherit);min-width:56px}
+.myex .meta{flex:1 1 260px}
+.myex .meta small{display:block;color:var(--ink3);font-size:13px}
+.myex .exbt{display:flex;gap:8px;flex-wrap:wrap}
 .exam:before{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border:1px dashed rgba(180,138,44,.5);border-radius:50%;pointer-events:none}
 .seg{display:inline-flex;border:1.5px solid var(--brass);border-radius:6px;overflow:hidden;margin-top:14px}
 .seg button{background:transparent;border:0;color:var(--paper);padding:8px 14px;font-weight:600;font-size:14px}
@@ -1331,6 +1346,7 @@ const quarterOf=lid=>(LESSON_BY[lid]&&LESSON_BY[lid].q)||1;
 const SET_BY=Object.fromEntries(SETS.map(s=>[s.id,s]));
 const ALLQ=SETS.flatMap(s=>s.qs);
 const AUTOQ=ALLQ.filter(q=>q.t!=='essay');
+const QBY=Object.fromEntries(ALLQ.map(q=>[q.id,q]));
 const GAMEQ=ALLQ.filter(q=>(q.t==='mc'||q.t==='tf')&&!q.keep&&quarterOf(q.lesson)===1);
 
 /* ============ persistence (per-browser) ============ */
@@ -1708,15 +1724,49 @@ function renderLessonIG(l,body){const list=INFOS.map((x,i)=>({x,n:i+1})).filter(
 function viewPractice(){
  const groups=[['ws','Class worksheets & quizzes'],['fg','Final Study Guide v2 (65 questions, all with answer key)'],['mb','Master multiple-choice bank'],['pe','Study-guide practice exams'],['sg','Quarter 2 · Study guide assessment (20 questions with answer key)'],['ch','Quarter 2 · Lesson challenges']];
  const v=h(`<section class="view"><div class="eyebrow">Practice</div><div class="secthead" style="margin-top:6px"><h2>Every question set</h2><span class="muted">${SETS.length} sets · ${ALLQ.length} questions</span></div>
- <div class="exam" data-exam><div><div class="eyebrow" style="color:var(--brass)">Mock final</div><h3>Timed exam mode</h3><p>Questions drawn at random from every lesson (multiple choice, true/false, fill-in and matching). Answers are revealed at the end, as on the real exam.</p>
-  <div class="seg" role="group" aria-label="Number of questions"><button aria-pressed="false" data-n="15">15 Qs</button><button aria-pressed="true" data-n="30">30 Qs</button><button aria-pressed="false" data-n="50">50 Qs</button></div><div class="seg" role="group" aria-label="Quarter" style="margin-left:8px"><button aria-pressed="true" data-qq="1">Quarter 1</button><button aria-pressed="false" data-qq="2">Quarter 2</button></div></div>
+ <div class="exam" data-exam><div><div class="eyebrow" style="color:var(--brass)">Build your own exam</div><h3>Exam from the lessons you choose</h3><p>Tick one or more lessons, choose how many questions, and begin. Answers are revealed at the end, as on the real exam. Every exam is saved in this browser: open its report or retry the wrong answers any time from the Report page.</p>
+  <div class="lpick" role="group" aria-label="Lessons for the exam">${[[1,'Quarter 1',[...qLessons(1),REVIEW]],[2,'Quarter 2',qLessons(2)]].map(([,t,ls])=>`<div class="qh">${t}</div>`+ls.map(l=>`<label style="--lc:${l.color}"><input type="checkbox" value="${l.id}"><span><b>${esc(l.code)}</b>${esc(l.short)} <i>· ${AUTOQ.filter(q=>q.lesson===l.id).length} Qs</i></span></label>`).join('')).join('')}</div>
+  <div class="seg" role="group" aria-label="Number of questions"><button aria-pressed="false" data-n="15">15 Qs</button><button aria-pressed="true" data-n="30">30 Qs</button><button aria-pressed="false" data-n="50">50 Qs</button><button aria-pressed="false" data-n="0">All</button></div><span class="pool" data-pool aria-live="polite"></span></div>
   <button class="btn brass" data-start>Begin exam →</button></div>
  ${groups.map(([g,t])=>`<div class="secthead"><h2 style="font-size:24px">${t}</h2></div><div class="wlist">${SETS.filter(s=>s.group===g).map(setRow).join('')}</div>`).join('')}</section>`);
- app.appendChild(v);let n=30,qq=1;
- $$('[data-n]',v).forEach(b=>b.onclick=()=>{$$('[data-n]',v).forEach(x=>x.setAttribute('aria-pressed',x===b));n=+b.dataset.n});
- $$('[data-qq]',v).forEach(b=>b.onclick=()=>{$$('[data-qq]',v).forEach(x=>x.setAttribute('aria-pressed',x===b));qq=+b.dataset.qq});
- $('[data-start]',v).onclick=()=>{const qs=shuffle(AUTOQ.filter(q=>quarterOf(q.lesson)===qq)).slice(0,n);runSet({id:'exam',title:'Mock Final Exam',kind:'Exam',src:'Random draw from all sets',qs,exam:true})};
+ app.appendChild(v);let n=30;
+ const sel=()=>$$('.lpick input:checked',v).map(x=>x.value);
+ const upd=()=>{const ls=sel(),pool=AUTOQ.filter(q=>ls.includes(q.lesson)).length;$('[data-start]',v).disabled=!pool;
+  $('[data-pool]',v).textContent=!ls.length?'Choose at least one lesson.':`${n&&n<pool?n:pool} of ${pool} questions from ${ls.length} lesson${ls.length>1?'s':''}`};
+ $$('.lpick input',v).forEach(x=>x.onchange=upd);
+ $$('[data-n]',v).forEach(b=>b.onclick=()=>{$$('[data-n]',v).forEach(x=>x.setAttribute('aria-pressed',x===b));n=+b.dataset.n;upd()});
+ $('[data-start]',v).onclick=()=>{const ls=sel();if(ls.length)startExam(ls,n)};
+ upd();
  v.addEventListener('click',e=>{const b=e.target.closest('[data-run]');if(b)runSet(SET_BY[b.dataset.run])});
+}
+
+/* ============ CUSTOM EXAMS (saved per browser) ============ */
+const lessonName=id=>(LESSON_BY[id]||REVIEW).short;
+function startExam(ls,n){const pool=shuffle(AUTOQ.filter(q=>ls.includes(q.lesson)));
+ const all=ls.length===LESSONS.length+1;
+ runSet({id:'exam',title:'Exam: '+(all?'all lessons':ls.map(lessonName).join(' + ')),kind:'Exam',qs:pool.slice(0,n||pool.length),exam:true,lessons:ls})}
+const examWrong=rec=>rec.items.filter(([id,sc])=>sc<.999&&!rec.fixed.includes(id)&&QBY[id]).map(([id])=>QBY[id]);
+function retryExam(rec){const qs=examWrong(rec);if(!qs.length)return toast('No wrong answers left in this exam');
+ runSet({id:'exam-retry',title:rec.title+' — wrong answers',kind:'Retry wrong answers',qs,retry:true,examId:rec.id})}
+function showExam(id){const rec=(S.exams||[]).find(e=>e.id===id);if(!rec||!rec.items)return go('report');
+ if(cleanup){cleanup();cleanup=null}ttsStop();app.innerHTML='';
+ const its=rec.items.filter(([qid])=>QBY[qid]).map(([qid,sc])=>({q:QBY[qid],score:sc}));
+ const right=its.filter(it=>it.score>=.999).length,fixed=its.filter(it=>it.score<.999&&rec.fixed.includes(it.q.id)).length,left=its.length-right-fixed;
+ const C=2*Math.PI*80;
+ const v=h(`<section class="view res"><div class="eyebrow">Saved exam report</div><h2 style="font-size:28px;margin:6px 0 0">${esc(rec.title)}</h2>
+  <p class="muted" style="margin-top:8px">${new Date(rec.date).toLocaleString()} · ${rec.n} questions · ${Math.floor(rec.secs/60)} min ${rec.secs%60} s${rec.retries?` · retried ${rec.retries} time${rec.retries>1?'s':''}`:''}</p>
+  <svg class="ring" viewBox="0 0 190 190"><circle class="trk" cx="95" cy="95" r="80"/><circle class="val" cx="95" cy="95" r="80" stroke-dasharray="${C}" stroke-dashoffset="${C}"/><text x="95" y="110" text-anchor="middle">${pct(rec.acc)}%</text></svg>
+  <p class="muted" style="margin-top:10px"><b style="color:var(--good)">${right} correct</b> · <b style="color:var(--bad)">${left} still wrong</b>${fixed?` · <b style="color:#3D7A5A">${fixed} fixed in a retry</b>`:''}</p>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">${left?`<button class="btn ox" data-retry>Retry the ${left} wrong</button>`:''}<button class="btn" data-again>New exam, same lessons</button><button class="btn ghost" data-back>Back to report</button><button class="btn ghost" data-del>Delete</button></div>
+  <div class="review">${its.map((it,i)=>{const q=it.q,ok=it.score>=.999,fx=!ok&&rec.fixed.includes(q.id),part=it.score>0&&!ok;let ans='';
+    if(q.t==='mc')ans='Answer: '+esc(q.o[q.a]);else if(q.t==='tf')ans='Answer: '+(q.a?'True':'False');else if(q.t==='fill')ans='Answer: '+esc(q.ans);else if(q.t==='match')ans=q.pairs.map(p=>esc(p[0])+' → '+esc(p[1])).join(' · ');
+    return `<div class="rv"><div class="m" style="background:${ok?'var(--good)':fx?'#3D7A5A':part?'#C08A2E':'var(--bad)'}">${ok?'✓':fx?'↻':part?'½':'✕'}</div><div><p><b>${i+1}.</b> ${esc(q.q)}</p><p class="a">${ans}${fx?' · <i>fixed in a retry</i>':''}</p></div></div>`}).join('')}</div></section>`);
+ app.appendChild(v);window.scrollTo({top:0});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{$('.ring .val',v).style.strokeDashoffset=C*(1-rec.acc)}));
+ const r=$('[data-retry]',v);if(r)r.onclick=()=>retryExam(rec);
+ $('[data-again]',v).onclick=()=>startExam(rec.lessons&&rec.lessons.length?rec.lessons:LESSONS.map(l=>l.id),rec.n);
+ $('[data-back]',v).onclick=()=>go('report');
+ $('[data-del]',v).onclick=()=>confirmBox('Delete this exam?','Its report will be removed from this browser. Your overall accuracy is not changed.','Delete',()=>{S.exams=S.exams.filter(e=>e.id!==rec.id);save();go('report');toast('Exam deleted')});
 }
 
 /* ============ RUNNER ============ */
@@ -1818,7 +1868,9 @@ function runSet(set){
   if(exam){items.forEach(it=>{if(it.score==null)it.score=0;recordQ(it.q,it.score)})}
   const graded=items.filter(it=>it.score!=null);const total=graded.reduce((a,it)=>a+it.score,0);const acc=items.length?total/items.length:0;
   if(!exam&&!set.retry){const r=S.sets[set.id]||(S.sets[set.id]={best:0,attempts:0});r.attempts++;r.best=Math.max(r.best,acc);r.last=acc;r.date=Date.now()}
-  else{S.exams=S.exams||[];S.exams.push({n:items.length,acc,date:Date.now(),secs})}
+  else if(exam){S.exams=S.exams||[];const rec={id:'x'+Date.now().toString(36),title:set.title,lessons:set.lessons||[],n:items.length,acc,date:Date.now(),secs,items:items.map(it=>[it.q.id,Math.round(it.score*100)/100]),fixed:[]};
+   S.exams.push(rec);if(S.exams.length>30)S.exams=S.exams.slice(-30);set.rec=rec.id}
+  else if(set.examId){const rec=(S.exams||[]).find(e=>e.id===set.examId);if(rec){rec.retries=(rec.retries||0)+1;items.forEach(it=>{if(it.score>=.999&&!rec.fixed.includes(it.q.id))rec.fixed.push(it.q.id)})}}
   save();cleanup();cleanup=null;app.innerHTML='';
   const missed=items.filter(it=>it.score<.999);
   const msg=acc>=.9?'Outstanding':acc>=.75?'Well charted':acc>=.5?'Keep sailing':'More study needed';
@@ -1827,16 +1879,19 @@ function runSet(set){
    <div class="eyebrow">${esc(set.title)}</div>
    <svg class="ring" viewBox="0 0 190 190"><circle class="trk" cx="95" cy="95" r="80"/><circle class="val" cx="95" cy="95" r="80" stroke-dasharray="${C}" stroke-dashoffset="${C}"/><text x="95" y="110" text-anchor="middle">${pct(acc)}%</text></svg>
    <div class="stamp">${msg}</div>
-   <p class="muted" style="margin-top:16px">${(Math.round(total*10)/10)} of ${items.length} points · ${Math.floor(secs/60)} min ${secs%60} s${items.some(it=>it.q.t==='essay')?' · written answers scored by your self-check':''}</p>
-   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">${missed.length&&!exam?`<button class="btn ox" data-retry>Retry the ${missed.length} missed</button>`:''}<button class="btn" data-again>${exam?'New exam':'Retake set'}</button><button class="btn ghost" data-home>Done</button></div>
+   ${exam?'<p class="muted" style="margin-top:10px">Saved in this browser · find it any time in Report → My exams</p>':''}<p class="muted" style="margin-top:16px">${(Math.round(total*10)/10)} of ${items.length} points · ${Math.floor(secs/60)} min ${secs%60} s${items.some(it=>it.q.t==='essay')?' · written answers scored by your self-check':''}</p>
+   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">${missed.length?`<button class="btn ox" data-retry>Retry the ${missed.length} ${exam||set.examId?'wrong':'missed'}</button>`:''}<button class="btn" data-again>${exam?'New exam':'Retake set'}</button><button class="btn ghost" data-home>Done</button></div>
    <div class="review">${items.map((it,i)=>{const q=it.q,ok=it.score>=.999,part=it.score>0&&!ok;let ans='';
      if(q.t==='mc')ans='Answer: '+esc(q.o[q.a]);else if(q.t==='tf')ans='Answer: '+(q.a?'True':'False');else if(q.t==='fill')ans='Answer: '+esc(q.ans);else if(q.t==='match')ans=q.pairs.map(p=>esc(p[0])+' → '+esc(p[1])).join(' · ');else ans='Self-check: '+pct(it.score)+'% of key points';
      return `<div class="rv"><div class="m" style="background:${ok?'var(--good)':part?'#C08A2E':'var(--bad)'}">${ok?'✓':part?'½':'✕'}</div><div><p><b>${i+1}.</b> ${esc(q.q)}</p><p class="a">${ans}</p></div></div>`}).join('')}</div></section>`);
   app.appendChild(v);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$('.ring .val',v).style.strokeDashoffset=C*(1-acc)}));
-  const r=$('[data-retry]',v);if(r)r.onclick=()=>runSet({...set,id:set.id+'-retry',title:set.title+' — missed questions',qs:missed.map(it=>it.q),group:set.group,retry:true});
-  $('[data-again]',v).onclick=()=>exam?runSet({...set,qs:shuffle(AUTOQ).slice(0,set.qs.length)}):runSet(SET_BY[set.id]||set);
-  $('[data-home]',v).onclick=()=>{const l=SET_BY[set.id]&&LESSON_BY[SET_BY[set.id].lesson];go(l?'lesson-'+l.id+'-ws':'practice')};
+  const r=$('[data-retry]',v);if(r)r.onclick=()=>{const ex=set.rec||set.examId;
+   if(ex)runSet({id:'exam-retry',title:set.title.replace(/ — wrong answers$/,'')+' — wrong answers',kind:'Retry wrong answers',qs:missed.map(it=>it.q),retry:true,examId:ex});
+   else runSet({...set,id:set.id+'-retry',title:set.title+' — missed questions',qs:missed.map(it=>it.q),group:set.group,retry:true})};
+  $('[data-again]',v).onclick=()=>exam?startExam(set.lessons&&set.lessons.length?set.lessons:LESSONS.map(l=>l.id),set.qs.length):set.examId?showExam(set.examId):runSet(SET_BY[set.id]||set);
+  if(set.examId)$('[data-again]',v).textContent='Exam report';
+  $('[data-home]',v).onclick=()=>{const l=SET_BY[set.id]&&LESSON_BY[SET_BY[set.id].lesson];go(exam||set.examId?'report':l?'lesson-'+l.id+'-ws':'practice')};
   refreshChip();window.scrollTo({top:0});
  }
  show();
@@ -1905,13 +1960,18 @@ function viewReport(){
   <div class="panel"><h3>Accuracy by lesson</h3><p class="muted" style="margin-top:0">Overall: <b>${o==null?'—':pct(o)+'%'}</b> · ${Object.keys(S.q).length}/${ALLQ.length} questions tried${S.game.plays?` · Game best ${S.game.best}`:''}</p>
    <div class="bars">${per.map(p=>`<div class="barrow" style="--lc:${p.l.color}"><div><b>${esc(p.l.short)}</b><div class="muted" style="font-size:13px">${p.seen}/${p.total} tried</div></div><div class="pbar"><i data-w="${p.acc==null?0:pct(p.acc)}"></i></div><div class="score" style="font-size:18px">${p.acc==null?'—':pct(p.acc)+'%'}</div></div>`).join('')}</div></div>
   <div class="panel"><h3>Questions to review</h3>${weak.length?`<ol class="weak">${weak.map(w=>`<li>${esc(w.q.q)} <span class="muted">— ${pct(w.r.s/w.r.n)}% over ${w.r.n} attempt${w.r.n>1?'s':''}</span></li>`).join('')}</ol>`:'<p class="muted">Nothing flagged yet. Questions you score under 75% on will be listed here.</p>'}
-   ${(S.exams||[]).length?`<h3 style="margin-top:20px;font-size:20px">Mock finals</h3><ul>${S.exams.slice(-5).reverse().map(e=>`<li>${new Date(e.date).toLocaleDateString()} — ${pct(e.acc)}% on ${e.n} questions</li>`).join('')}</ul>`:''}</div>
+</div>
  </div>
+ <div class="secthead"><h2 style="font-size:24px">My exams</h2><button class="btn sm" data-newexam>Build an exam</button></div>
+ <div class="panel">${(S.exams||[]).length?`<ul class="myex">${S.exams.slice().reverse().map(e=>{const w=e.items?examWrong(e).length:0;return `<li><span class="exsc">${pct(e.acc)}%</span><div class="meta"><b>${esc(e.title||'Mock Final Exam')}</b><small>${new Date(e.date).toLocaleString()} · ${e.n} questions${e.items?` · ${w?w+' still wrong':'all fixed'}`:''}</small></div>${e.items?`<div class="exbt"><button class="btn sm ghost" data-exview="${e.id}">Report</button>${w?`<button class="btn sm ox" data-exretry="${e.id}">Retry ${w} wrong</button>`:''}</div>`:''}</li>`}).join('')}</ul>`:'<p class="muted" style="margin:0">No exams yet. Build one on the Practice page: choose the lessons and the number of questions.</p>'}</div>
  <div class="secthead"><h2 style="font-size:24px">Every set</h2></div><div class="wlist">${SETS.map(setRow).join('')}</div></section>`);
  app.appendChild(v);animateIn(v);
- v.addEventListener('click',e=>{const b=e.target.closest('[data-run]');if(b)runSet(SET_BY[b.dataset.run])});
+ v.addEventListener('click',e=>{const b=e.target.closest('[data-run]');if(b)return runSet(SET_BY[b.dataset.run]);
+  const x=e.target.closest('[data-exview]');if(x)return showExam(x.dataset.exview);
+  const y=e.target.closest('[data-exretry]');if(y){const rec=S.exams.find(r=>r.id===y.dataset.exretry);if(rec)retryExam(rec)}});
+ $('[data-newexam]',v).onclick=()=>go('practice');
  $('[data-reset]',v).onclick=()=>confirmBox('Reset all progress?','This clears scores, flashcards and the game best score in this browser. It cannot be undone.','Reset',()=>{S={sets:{},q:{},flash:{},game:{best:0,plays:0}};save();route();toast('Progress reset')});
- $('[data-copy]',v).onclick=async()=>{const lines=['International Education Egypt — HMH English Social Studies Grade 8 · Final Review report',`Date: ${new Date().toLocaleDateString()}`,`Overall accuracy: ${o==null?'n/a':pct(o)+'%'} (${Object.keys(S.q).length}/${ALLQ.length} questions tried)`,'',...per.map(p=>`${p.l.short}: ${p.acc==null?'not started':pct(p.acc)+'%'} (${p.seen}/${p.total})`),'','Sets:',...SETS.filter(s=>S.sets[s.id]).map(s=>`- ${s.title} (${s.kind}): best ${pct(S.sets[s.id].best)}%`)];
+ $('[data-copy]',v).onclick=async()=>{const lines=['International Education Egypt — HMH English Social Studies Grade 8 · Final Review report',`Date: ${new Date().toLocaleDateString()}`,`Overall accuracy: ${o==null?'n/a':pct(o)+'%'} (${Object.keys(S.q).length}/${ALLQ.length} questions tried)`,'',...per.map(p=>`${p.l.short}: ${p.acc==null?'not started':pct(p.acc)+'%'} (${p.seen}/${p.total})`),'','Sets:',...SETS.filter(s=>S.sets[s.id]).map(s=>`- ${s.title} (${s.kind}): best ${pct(S.sets[s.id].best)}%`),...((S.exams||[]).length?['','Exams:',...S.exams.map(e=>`- ${new Date(e.date).toLocaleDateString()} ${e.title||'Mock Final Exam'}: ${pct(e.acc)}% on ${e.n} questions${e.items?` (${examWrong(e).length} still wrong)`:''}`)]:[])];
   try{await navigator.clipboard.writeText(lines.join('\n'));toast('Report copied')}catch(err){toast('Copy is blocked here. Select the text on screen instead.')}};
 }
 
