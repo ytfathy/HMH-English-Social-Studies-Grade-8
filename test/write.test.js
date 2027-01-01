@@ -49,3 +49,16 @@ test('class work: all 22 written questions score 100 for the model answer and 0 
   assert.equal(mark(by('events in order'), 'Napoleon invaded, the king went to Brazil'), 50);
   assert.equal(mark(by('What language'), 'Spanish'), 0);
 });
+
+test('Climate and Vegetation: homework keys, and guided reading answers marked right and wrong', () => {
+  const sets = vm.runInContext("Q2SETS.filter(s=>s.lesson==='clm')", ctx), [hw, gr] = sets;
+  assert.deepEqual(Array.from(hw.qs, q => q.o[q.a]), ['They trap the moisture and keep the region warm', 'Everglades', 'Rockies', 'St. Lawrence', 'Cerrado', 'African', 'Because there are lots of different landforms and climates', 'Inca', 'Reggae', 'Atlantic - Pacific']);
+  const mark = (q, text) => { ctx.a = [q, text]; return Math.round(vm.runInContext('gradeWrite(a[0],a[1]).score', ctx) * 100); };
+  assert.equal(gr.qs.length, 12);
+  for (const q of gr.qs) { assert.equal(mark(q, q.ans), 100, q.q); for (const no of ["I don't know", 'asdf', '']) assert.equal(mark(q, no), 0, q.q); }
+  const by = w => gr.qs.find(q => q.q.includes(w));
+  assert.equal(mark(by('Everglades'), 'a big swamp in florida'), 100);
+  assert.equal(mark(by('growing seasons'), 'Mediterranean'), 50);
+  assert.equal(mark(by('westerlies'), 'desert'), 0);
+  assert.equal(mark(by('creates storms'), 'warm air meets cold air'), 100);
+});
